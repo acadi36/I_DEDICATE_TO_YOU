@@ -4,7 +4,7 @@
    ============================================================ */
 window.DEDICATION_CONFIG = {
   // Tema visual: 'calido-pastel' | 'oscuro-neon' | 'polaroid'
-  theme: 'calido-pastel',
+  theme: 'oscuro-neon',
 
   // Pantalla de entrada (Hero)
   heroTitle: 'Esta canción me recuerda a ti,',
@@ -12,7 +12,7 @@ window.DEDICATION_CONFIG = {
   heroButtonText: 'Te la dedico',
 
   // Pega cualquier enlace de YouTube o solo el ID del video
-  YOUTUBE_URL: 'https://youtu.be/sRxrwjOtIag?list=PLOCbu4R2M7Lk',
+  YOUTUBE_URL: 'https://youtu.be/RvAoIBNzENI?list=RDRvAoIBNzENI',
 
   // Si los dejas vacíos (''), se extraen automáticamente del enlace de YouTube
   songTitle: '',
@@ -32,10 +32,9 @@ window.DEDICATION_CONFIG = {
   // Vacío ('') = fecha actual automática en español
   date: '',
   closingMessage: 'Te quiero...',
-  likeButtonText: '¿Te gusta?',
+  likeButtonText: '¿Te gustó?',
   likeMessages: [
-    'Sabía que te iba a gustar 💛',
-    'Cada nota me recuerda a ti.',
+    'Sabía que te iba a gustar',
     'Gracias por escucharla conmigo.',
   ],
 };
