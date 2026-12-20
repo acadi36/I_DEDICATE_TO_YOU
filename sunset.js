@@ -10,7 +10,6 @@ window.createDynamicSunset = function createDynamicSunset(canvas, options = {}) 
 
   const ctx = canvas.getContext('2d');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const theme = options.theme || 'calido-pastel';
 
   let width = 0;
   let height = 0;
@@ -21,59 +20,24 @@ window.createDynamicSunset = function createDynamicSunset(canvas, options = {}) 
   let lastTime = performance.now();
   let elapsed = 0;
 
-  // Paletas por tema (inicio = hora dorada, fin = crepúsculo)
-  const PALETTES = {
-    'calido-pastel': {
-      skyTopStart: [110, 128, 178],
-      skyTopEnd: [36, 32, 68],
-      skyMidStart: [232, 166, 152],
-      skyMidEnd: [148, 86, 124],
-      skyLowStart: [255, 214, 172],
-      skyLowEnd: [236, 142, 118],
-      sunCore: [255, 248, 224],
-      sunRim: [255, 178, 116],
-      cloudLit: [255, 216, 186],
-      cloudShade: [116, 78, 108],
-      waterTop: [120, 74, 102],
-      waterBot: [44, 28, 52],
-      mountain1: [76, 48, 72],
-      mountain2: [44, 28, 48],
-    },
-    'oscuro-neon': {
-      skyTopStart: [46, 38, 92],
-      skyTopEnd: [14, 12, 34],
-      skyMidStart: [158, 62, 134],
-      skyMidEnd: [72, 34, 96],
-      skyLowStart: [255, 122, 156],
-      skyLowEnd: [198, 72, 128],
-      sunCore: [255, 236, 242],
-      sunRim: [255, 92, 168],
-      cloudLit: [255, 168, 204],
-      cloudShade: [54, 28, 78],
-      waterTop: [96, 38, 88],
-      waterBot: [18, 12, 36],
-      mountain1: [44, 22, 62],
-      mountain2: [18, 10, 32],
-    },
-    polaroid: {
-      skyTopStart: [126, 136, 148],
-      skyTopEnd: [58, 56, 66],
-      skyMidStart: [212, 176, 152],
-      skyMidEnd: [134, 106, 102],
-      skyLowStart: [246, 222, 194],
-      skyLowEnd: [204, 152, 124],
-      sunCore: [255, 246, 226],
-      sunRim: [232, 184, 142],
-      cloudLit: [248, 226, 204],
-      cloudShade: [110, 96, 94],
-      waterTop: [108, 92, 90],
-      waterBot: [48, 40, 44],
-      mountain1: [78, 68, 66],
-      mountain2: [44, 38, 40],
-    },
+  // Paleta fija de atardecer realista (naranja y rojo claro),
+  // independiente del tema configurado en config.js
+  const P = {
+    skyTopStart: [198, 88, 78],     // rojo claro cálido en lo alto
+    skyTopEnd: [120, 48, 66],       // rojo carmesí suave al caer la tarde
+    skyMidStart: [238, 122, 82],    // naranja coral vibrante
+    skyMidEnd: [204, 84, 76],       // rojo claro atardecer
+    skyLowStart: [255, 178, 102],   // naranja dorado en el horizonte
+    skyLowEnd: [248, 126, 86],      // naranja rojizo intenso
+    sunCore: [255, 244, 212],       // centro solar cálido
+    sunRim: [255, 146, 78],         // halo naranja
+    cloudLit: [255, 198, 134],      // borde inferior iluminado en naranja claro
+    cloudShade: [158, 66, 68],      // sombra rojo claro/cálida
+    waterTop: [196, 92, 74],        // reflejo naranja-rojizo en el agua
+    waterBot: [74, 30, 42],         // profundidad cálida del agua
+    mountain1: [118, 48, 56],       // cordillera lejana rojiza
+    mountain2: [68, 28, 36],        // siluetas cercanas cálidas
   };
-
-  const P = PALETTES[theme] || PALETTES['calido-pastel'];
 
   const lerp = (a, b, t) => a + (b - a) * t;
   const lerpColor = (c1, c2, t, alpha = 1) =>

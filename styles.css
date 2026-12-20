@@ -283,8 +283,8 @@ body {
   align-items: center;
   justify-content: center;
   border: 1px solid rgba(255, 250, 246, 0.28);
-  box-shadow: 0 22px 48px -22px rgba(45, 24, 38, 0.52);
-  background: #2c2038;
+  box-shadow: 0 22px 48px -22px rgba(120, 42, 36, 0.5);
+  background: linear-gradient(180deg, #c6584e 0%, #ee7a52 55%, #ffb266 100%);
 }
 
 .sunset-canvas {

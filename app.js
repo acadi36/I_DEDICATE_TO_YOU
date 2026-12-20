@@ -321,8 +321,257 @@
   });
 
   // ============================================================
-  // 3. INVESTIGACIÓN AUTOMÁTICA (Metadatos + Letra vía server.py)
+  // 3. INVESTIGACIÓN AUTOMÁTICA (Metadatos + Letra)
+  //    Funciona tanto con server.py en local como 100% estático
+  //    en GitHub Pages / Netlify / Vercel (vía CORS).
   // ============================================================
+  const IS_LOCAL_HOST =
+    window.location.hostname === 'localhost' ||
+    window.location.hostname === '127.0.0.1';
+
+  const NOISE_PATTERNS = [
+    /\(\s*official\s+(music\s+)?video\s*\)/gi,
+    /\[\s*official\s+(music\s+)?video\s*\]/gi,
+    /\(\s*official\s+audio\s*\)/gi,
+    /\[\s*official\s+audio\s*\]/gi,
+    /\(\s*official\s+lyric\s+video\s*\)/gi,
+    /\[\s*official\s+lyric\s+video\s*\]/gi,
+    /\(\s*lyric(?:s)?\s*(?:video)?\s*\)/gi,
+    /\[\s*lyric(?:s)?\s*(?:video)?\s*\]/gi,
+    /\(\s*audio\s*\)/gi,
+    /\[\s*audio\s*\]/gi,
+    /\(\s*visualizer\s*\)/gi,
+    /\[\s*visualizer\s*\]/gi,
+    /\(\s*hd\s*\)/gi,
+    /\[\s*hd\s*\]/gi,
+    /\(\s*4k\s*\)/gi,
+    /\[\s*4k\s*\]/gi,
+    /\(\s*from\s+the\s+vault\s*\)/gi,
+    /\(\s*taylor['’]s\s+version\s*\)/gi,
+    /\(\s*remastered(?:\s+\d{4})?\s*\)/gi,
+    /\(\s*sub\.?\s*español\s*\)/gi,
+    /\[\s*sub\.?\s*español\s*\]/gi,
+    /\(\s*español\s*\)/gi,
+    /\(\s*traducida\s*\)/gi,
+    /\bfeat\.?.*$/gi,
+    /\bft\.?.*$/gi,
+  ];
+
+  const LRC_LINE_RE = /^\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\]\s*(.*)$/;
+
+  function cleanTitleAndArtist(rawTitle, rawAuthor) {
+    let author = String(rawAuthor || '')
+      .replace(/\s*-\s*topic\s*$/i, '')
+      .replace(/\s*vevo\s*$/i, '')
+      .trim();
+    let title = String(rawTitle || '').trim();
+
+    if (title.includes(' - ')) {
+      const idx = title.indexOf(' - ');
+      const left = title.slice(0, idx).trim();
+      const right = title.slice(idx + 3).trim();
+      if (left && right) {
+        if (
+          !author ||
+          left.toLowerCase().includes(author.toLowerCase()) ||
+          author.toLowerCase().includes(left.toLowerCase()) ||
+          left.split(/\s+/).length <= 4
+        ) {
+          author = left;
+          title = right;
+        }
+      }
+    }
+
+    for (const pattern of NOISE_PATTERNS) {
+      title = title.replace(pattern, '');
+    }
+
+    title = title
+      .replace(/\(\s*\)|\[\s*\]/g, '')
+      .replace(/\s{2,}/g, ' ')
+      .replace(/^[\s\-–—]+|[\s\-–—]+$/g, '');
+
+    return {
+      title: title || String(rawTitle || '').trim(),
+      artist: author,
+    };
+  }
+
+  function parseLrc(lrcText) {
+    const lines = [];
+    for (const rawLine of String(lrcText || '').split(/\r?\n/)) {
+      const m = rawLine.trim().match(LRC_LINE_RE);
+      if (!m) continue;
+      const mins = parseInt(m[1], 10);
+      const secs = parseInt(m[2], 10);
+      const fracStr = m[3] || '0';
+      const frac =
+        fracStr.length === 1
+          ? parseInt(fracStr, 10) / 10
+          : fracStr.length === 2
+            ? parseInt(fracStr, 10) / 100
+            : parseInt(fracStr.slice(0, 3), 10) / 1000;
+      const text = (m[4] || '').trim();
+      if (!text) continue;
+      lines.push({
+        time: Math.round((mins * 60 + secs + frac) * 100) / 100,
+        original: text,
+        translation: '',
+      });
+    }
+    lines.sort((a, b) => a.time - b.time);
+    return lines;
+  }
+
+  function distributePlainLyrics(plainText, duration) {
+    const rawLines = String(plainText || '')
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    if (rawLines.length === 0) return [];
+    const safeDuration =
+      duration && duration > 10 ? duration : Math.max(rawLines.length * 4, 60);
+    const start = Math.min(4, safeDuration * 0.04);
+    const end = Math.max(start + 5, safeDuration * 0.94);
+    const step = (end - start) / Math.max(rawLines.length, 1);
+    return rawLines.map((line, i) => ({
+      time: Math.round((start + i * step) * 100) / 100,
+      original: line,
+      translation: '',
+    }));
+  }
+
+  function scoreLyricCandidate(item, targetTitle, targetArtist, targetDuration) {
+    let score = 0;
+    if (item.syncedLyrics) score += 100;
+    else if (item.plainLyrics) score += 35;
+    else return -1000;
+
+    const candTitle = String(item.trackName || '').toLowerCase();
+    const candArtist = String(item.artistName || '').toLowerCase();
+    const tTitle = String(targetTitle || '').toLowerCase();
+    const tArtist = String(targetArtist || '').toLowerCase();
+
+    if (tArtist && (candArtist.includes(tArtist) || tArtist.includes(candArtist))) {
+      score += 40;
+    }
+
+    const titleWords = (tTitle.match(/[a-z0-9áéíóúñ]+/g) || []).filter(
+      (w) => w.length > 1
+    );
+    if (titleWords.length > 0) {
+      const hits = titleWords.filter((w) => candTitle.includes(w)).length;
+      score += 45 * (hits / titleWords.length);
+    }
+
+    if (candTitle.includes('live') && !tTitle.includes('live')) score -= 22;
+    if (candTitle.includes('acoustic') && !tTitle.includes('acoustic')) score -= 18;
+    if (candTitle.includes('short film') && !tTitle.includes('short film')) score -= 20;
+
+    const candDur = Number(item.duration);
+    if (targetDuration > 0 && Number.isFinite(candDur) && candDur > 0) {
+      const diff = Math.abs(candDur - targetDuration);
+      if (diff <= 3) score += 55;
+      else if (diff <= 8) score += 35;
+      else if (diff <= 20) score += 15;
+      else if (diff > 60) score -= 35;
+    }
+
+    return score;
+  }
+
+  async function fetchSongInfoDirect(id) {
+    const watchUrl = `https://www.youtube.com/watch?v=${id}`;
+    const endpoints = [
+      `https://www.youtube.com/oembed?url=${encodeURIComponent(watchUrl)}&format=json`,
+      `https://noembed.com/embed?url=${encodeURIComponent(watchUrl)}`,
+    ];
+
+    for (const url of endpoints) {
+      try {
+        const resp = await fetch(url);
+        if (!resp.ok) continue;
+        const data = await resp.json();
+        if (!data || !data.title) continue;
+        const cleaned = cleanTitleAndArtist(data.title, data.author_name || '');
+        return {
+          videoId: id,
+          title: cleaned.title,
+          artist: cleaned.artist,
+          thumbnails: [
+            `https://i.ytimg.com/vi/${id}/maxresdefault.jpg`,
+            `https://i.ytimg.com/vi/${id}/sddefault.jpg`,
+            data.thumbnail_url || `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
+            `https://i.ytimg.com/vi/${id}/mqdefault.jpg`,
+          ],
+        };
+      } catch {
+        // Intenta el siguiente respaldo
+      }
+    }
+    throw new Error('No se pudo obtener la información del video.');
+  }
+
+  async function fetchLyricsDirect(title, artist, duration = 0) {
+    const baseTitle = title.replace(/\([^)]*\)|\[[^\]]*\]/g, '').trim();
+    const queries = [];
+    if (artist && title) queries.push(`${artist} ${title}`);
+    if (title) queries.push(title);
+    if (artist && baseTitle && baseTitle.toLowerCase() !== title.toLowerCase()) {
+      queries.push(`${artist} ${baseTitle}`);
+    }
+    if (baseTitle && baseTitle.toLowerCase() !== title.toLowerCase()) {
+      queries.push(baseTitle);
+    }
+
+    let bestItem = null;
+    let bestScore = -9999;
+    const seenIds = new Set();
+
+    for (const q of queries) {
+      try {
+        const resp = await fetch(
+          `https://lrclib.net/api/search?q=${encodeURIComponent(q)}`
+        );
+        if (!resp.ok) continue;
+        const items = await resp.json();
+        if (!Array.isArray(items)) continue;
+        for (const item of items) {
+          if (seenIds.has(item.id)) continue;
+          seenIds.add(item.id);
+          const s = scoreLyricCandidate(item, title, artist, duration);
+          if (s > bestScore) {
+            bestScore = s;
+            bestItem = item;
+          }
+        }
+        if (bestItem && bestItem.syncedLyrics && bestScore >= 210) break;
+      } catch {
+        // Continúa con la siguiente consulta
+      }
+    }
+
+    if (!bestItem) {
+      return { found: false, synced: false, lyrics: [] };
+    }
+
+    const parsed = parseLrc(bestItem.syncedLyrics || '');
+    if (parsed.length > 0) {
+      return { found: true, synced: true, lyrics: parsed };
+    }
+
+    const fallbackPlain = distributePlainLyrics(
+      bestItem.plainLyrics || '',
+      duration || Number(bestItem.duration) || 0
+    );
+    return {
+      found: fallbackPlain.length > 0,
+      synced: false,
+      lyrics: fallbackPlain,
+    };
+  }
+
   let detectedTitle = CONFIG.songTitle || '';
   let detectedArtist = CONFIG.songArtist || '';
   let lastLyricsDuration = -1;
@@ -335,11 +584,29 @@
       return;
     }
 
-    try {
-      const resp = await fetch(`/api/song?id=${encodeURIComponent(videoId)}`);
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const info = await resp.json();
+    let info = null;
 
+    // 1. Si corre en local, intenta primero server.py (/api/song)
+    if (IS_LOCAL_HOST) {
+      try {
+        const resp = await fetch(`/api/song?id=${encodeURIComponent(videoId)}`);
+        if (resp.ok) info = await resp.json();
+      } catch {
+        // Caerá al modo directo para sitios estáticos
+      }
+    }
+
+    // 2. Modo estático (GitHub Pages / Netlify / Vercel): YouTube oEmbed directo
+    if (!info) {
+      try {
+        info = await fetchSongInfoDirect(videoId);
+      } catch {
+        if (!CONFIG.songTitle) songTitleEl.textContent = 'Nuestra canción';
+        if (!CONFIG.songArtist) songArtistEl.textContent = 'Para mi querida Pandy';
+      }
+    }
+
+    if (info) {
       if (!CONFIG.songTitle && info.title) {
         detectedTitle = info.title;
         songTitleEl.textContent = info.title;
@@ -351,20 +618,13 @@
       if (!CONFIG.coverImageUrl && Array.isArray(info.thumbnails)) {
         loadBestThumbnail(info.thumbnails);
       }
+    }
 
-      if (CONFIG.autoFetchLyrics && detectedTitle) {
-        const dur = player && isPlayerReady ? player.getDuration() : 0;
-        await fetchAutoLyrics(detectedTitle, detectedArtist, dur);
-      }
-    } catch {
-      if (!CONFIG.songTitle) songTitleEl.textContent = 'Nuestra canción';
-      if (!CONFIG.songArtist) songArtistEl.textContent = 'Inicia server.py para letra automática';
-      if (sortedLyrics.length > 0) {
-        setLyricsDataset(sortedLyrics, 'Manual');
-      } else {
-        setLyricsBadge('Sin conexión');
-        lyricOriginalEl.textContent = 'Abre la página con "python server.py" para buscar la letra automáticamente.';
-      }
+    if (CONFIG.autoFetchLyrics && detectedTitle) {
+      const dur = player && isPlayerReady ? player.getDuration() : 0;
+      await fetchAutoLyrics(detectedTitle, detectedArtist, dur);
+    } else if (sortedLyrics.length > 0) {
+      setLyricsDataset(sortedLyrics, 'Manual');
     }
   }
 
@@ -380,14 +640,27 @@
     }
 
     try {
-      const qs = new URLSearchParams({
-        title,
-        artist: artist || '',
-        duration: String(Math.round(duration || 0)),
-      });
-      const resp = await fetch(`/api/lyrics?${qs.toString()}`);
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const data = await resp.json();
+      let data = null;
+
+      // 1. Si corre en local, intenta primero server.py (/api/lyrics)
+      if (IS_LOCAL_HOST) {
+        try {
+          const qs = new URLSearchParams({
+            title,
+            artist: artist || '',
+            duration: String(Math.round(duration || 0)),
+          });
+          const resp = await fetch(`/api/lyrics?${qs.toString()}`);
+          if (resp.ok) data = await resp.json();
+        } catch {
+          // Caerá al modo directo
+        }
+      }
+
+      // 2. Modo estático (GitHub Pages): consulta directa a LRCLIB con CORS
+      if (!data) {
+        data = await fetchLyricsDirect(title, artist || '', duration || 0);
+      }
 
       lastLyricsDuration = duration > 0 ? duration : 0;
 
@@ -406,7 +679,7 @@
         setLyricsDataset(CONFIG.LYRICS, 'Manual');
       } else {
         setLyricsBadge('No disponible');
-        lyricOriginalEl.textContent = 'No se pudo conectar con el buscador de letras.';
+        lyricOriginalEl.textContent = 'No se pudo cargar la letra en este momento.';
       }
     } finally {
       isFetchingLyrics = false;
