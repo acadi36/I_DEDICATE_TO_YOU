@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Para mi querida Pandy</title>
+  <meta name="description" content="Esta canción me recuerda a ti, mi querida Pandy." />
+
+  <!-- Meta etiquetas Open Graph para vista previa en WhatsApp -->
+  <meta property="og:title" content="Para mi querida Pandy 🎵" />
+  <meta property="og:description" content="Esta canción me recuerda a ti, mi querida Pandy. Ábrela y escúchala conmigo." />
+  <meta property="og:image" content="https://i.ytimg.com/vi/sRxrwjOtIag/maxresdefault.jpg" />
+  <meta property="og:image:alt" content="Portada de la canción dedicada para mi querida Pandy" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="es_ES" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Para mi querida Pandy 🎵" />
+  <meta name="twitter:description" content="Esta canción me recuerda a ti, mi querida Pandy." />
+  <meta name="twitter:image" content="https://i.ytimg.com/vi/sRxrwjOtIag/maxresdefault.jpg" />
+
+  <!-- Tipografías cálidas y modernas -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Fraunces"', 'Georgia', 'serif'],
+            sans: ['"DM Sans"', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            bg: 'var(--color-bg)',
+            surface: 'var(--color-surface)',
+            ink: 'var(--color-text)',
+            muted: 'var(--color-text-muted)',
+            accent: 'var(--color-accent)',
+            'accent-hover': 'var(--color-accent-hover)',
+            'accent-soft': 'var(--color-accent-soft)',
+            border: 'var(--color-border)',
+          },
+        },
+      },
+    };
+  </script>
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="ambient-bg min-h-[100dvh] selection:bg-accent-soft selection:text-ink">
+
+  <!-- ==========================================================
+       PANTALLA DE ENTRADA (HERO) - A pantalla completa
+       ========================================================== -->
+  <section
+    id="hero"
+    class="hero-screen fixed inset-0 z-20 flex flex-col items-center justify-center px-6 py-10 text-center ambient-bg"
+    aria-label="Bienvenida"
+  >
+    <div class="w-full max-w-md sm:max-w-xl mx-auto flex flex-col items-center gap-8">
+      <h1 class="font-serif text-[2rem] sm:text-5xl leading-[1.18] tracking-tight font-normal text-ink">
+        <span id="hero-title">Esta canción me recuerda a ti,</span>
+        <span id="hero-highlight" class="italic block mt-1 text-accent">mi querida Pandy</span>
+      </h1>
+
+      <button
+        id="open-btn"
+        type="button"
+        class="btn-dedicate inline-flex items-center justify-center px-9 py-3.5 rounded-full text-sm sm:text-base font-medium tracking-wide cursor-pointer select-none"
+      >
+        Te la dedico
+      </button>
+    </div>
+  </section>
+
+  <!-- ==========================================================
+       SECCIÓN PRINCIPAL
+       ========================================================== -->
+  <main
+    id="main-content"
+    class="main-content hidden min-h-[100dvh] flex-col items-center justify-center px-5 py-12 sm:py-16"
+    aria-hidden="true"
+  >
+    <div class="w-full max-w-md mx-auto flex flex-col items-center gap-8">
+
+      <!-- Marco Polaroid (portada extraída automáticamente de YouTube) -->
+      <figure class="polaroid w-full max-w-[290px] sm:max-w-[320px]">
+        <div
+          id="cover-slot"
+          class="relative aspect-square w-full rounded-[2px] bg-accent-soft/60 border border-border/70 overflow-hidden"
+        >
+          <img
+            id="cover-image"
+            alt="Portada de la canción dedicada"
+            class="w-full h-full object-cover"
+          />
+        </div>
+        <figcaption
+          id="cover-caption"
+          class="font-serif italic text-center text-sm text-muted mt-4"
+        >
+          Para mi querida Pandy
+        </figcaption>
+      </figure>
+
+      <!-- Reproductor minimalista -->
+      <section
+        id="player-card"
+        class="w-full rounded-2xl bg-surface/90 backdrop-blur-sm border border-border px-6 py-5 shadow-sm"
+        aria-label="Reproductor de la canción dedicada"
+      >
+        <div class="text-center mb-4">
+          <h2 id="song-title" class="font-serif text-xl text-ink leading-snug">
+            Cargando canción...
+          </h2>
+          <p id="song-artist" class="text-xs sm:text-sm text-muted mt-0.5">
+            Buscando información...
+          </p>
+        </div>
+
+        <div class="w-full">
+          <input
+            id="progress-bar"
+            type="range"
+            min="0"
+            max="100"
+            step="0.1"
+            value="0"
+            class="progress-range"
+            aria-label="Progreso de la canción"
+          />
+          <div class="mt-2 flex items-center justify-between text-[11px] tabular-nums text-muted">
+            <span id="current-time">0:00</span>
+            <span id="duration-time">0:00</span>
+          </div>
+        </div>
+
+        <div class="mt-4 flex flex-col items-center gap-2">
+          <button
+            id="play-toggle-btn"
+            type="button"
+            class="btn-play w-14 h-14 rounded-full inline-flex items-center justify-center cursor-pointer select-none"
+            aria-label="Reproducir canción"
+            aria-pressed="false"
+          >
+            <svg
+              id="icon-play"
+              class="w-6 h-6 ml-0.5"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11-6.86a1 1 0 0 0 0-1.7l-11-6.86A1 1 0 0 0 8 5.14z" />
+            </svg>
+            <svg
+              id="icon-pause"
+              class="w-6 h-6 hidden"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <rect x="6.5" y="5" width="4" height="14" rx="1.2" />
+              <rect x="13.5" y="5" width="4" height="14" rx="1.2" />
+            </svg>
+          </button>
+
+          <p
+            id="player-status"
+            class="text-[11px] text-muted min-h-[1rem] text-center"
+            role="status"
+            aria-live="polite"
+          ></p>
+        </div>
+      </section>
+
+      <!-- Bloque de letra sincronizada (investigada automáticamente vía /api/lyrics) -->
+      <section
+        id="lyrics-card"
+        class="w-full rounded-2xl bg-surface/75 backdrop-blur-sm border border-border px-6 py-6 text-center shadow-sm"
+        aria-label="Letra sincronizada"
+      >
+        <div class="flex items-center justify-between gap-3 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] uppercase tracking-[0.18em] text-muted/80">
+              Letra
+            </span>
+            <span id="lyrics-badge" class="lyrics-badge hidden"></span>
+          </div>
+
+          <button
+            id="translation-toggle"
+            type="button"
+            class="hidden text-[11px] text-muted hover:text-ink underline decoration-border underline-offset-4 transition-colors cursor-pointer"
+            aria-pressed="true"
+          >
+            Ocultar traducción
+          </button>
+        </div>
+
+        <div class="lyric-stage" aria-live="polite">
+          <div id="lyric-display" class="lyric-line is-active w-full">
+            <p
+              id="lyric-original"
+              class="font-serif text-lg sm:text-[1.2rem] text-ink leading-relaxed"
+            ></p>
+            <p
+              id="lyric-translation"
+              class="mt-2 text-xs sm:text-sm italic text-muted leading-relaxed hidden"
+            ></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Sección de cierre con escenario de atardecer realista y dinámico -->
+      <footer
+        id="closing-section"
+        class="sunset-card w-full rounded-3xl px-6 py-12 text-center"
+        aria-label="Cierre de la dedicatoria"
+      >
+        <canvas id="sunset-canvas" class="sunset-canvas" aria-hidden="true"></canvas>
+        <div class="sunset-scrim" aria-hidden="true"></div>
+
+        <div class="relative z-10 flex flex-col items-center">
+          <p
+            id="dedication-date"
+            class="sunset-date text-[11px] uppercase tracking-[0.22em]"
+          ></p>
+
+          <p
+            id="closing-message"
+            class="sunset-message font-serif italic text-3xl sm:text-4xl mt-3 leading-tight"
+          >
+            Te quiero...
+          </p>
+
+          <button
+            id="like-btn"
+            type="button"
+            class="btn-like mt-7 inline-flex items-center gap-2 px-7 py-2.5 rounded-full text-sm font-medium cursor-pointer select-none"
+          >
+            <span id="like-btn-text">¿Te gusta?</span>
+            <svg
+              class="w-4 h-4 text-accent"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path
+                d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
+              />
+            </svg>
+          </button>
+
+          <p
+            id="like-feedback"
+            class="sunset-feedback mt-3 text-xs min-h-[1rem]"
+            role="status"
+            aria-live="polite"
+          ></p>
+        </div>
+      </footer>
+
+    </div>
+  </main>
+
+  <!-- Capa para corazones flotantes -->
+  <div id="hearts-layer" class="hearts-layer" aria-hidden="true"></div>
+
+  <!-- Contenedor discreto donde se monta el iframe de YouTube -->
+  <div class="yt-hidden-host" aria-hidden="true">
+    <div id="youtube-player"></div>
+  </div>
+
+  <!-- Scripts de la aplicación -->
+  <script src="https://www.youtube.com/iframe_api" async></script>
+  <script src="./config.js"></script>
+  <script src="./sunset.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
