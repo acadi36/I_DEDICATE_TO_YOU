@@ -12,7 +12,7 @@ window.DEDICATION_CONFIG = {
   heroButtonText: 'Te la dedico',
 
   // Pega cualquier enlace de YouTube o solo el ID del video
-  YOUTUBE_URL: 'https://youtu.be/UsuF4jJ4sgA?list=RDUsuF4jJ4sgA',
+  YOUTUBE_URL: 'https://youtu.be/gOsM-DYAEhY?list=RDgOsM-DYAEhY',
 
   // Si los dejas vacíos (''), se extraen automáticamente del enlace de YouTube
   songTitle: '',
